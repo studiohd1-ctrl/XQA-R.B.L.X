@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>XQA R.B.L.X - Oficial (Standalone)</title>
+    
+    <!-- Tailwind CSS para estilização rápida -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Verdana:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Verdana', sans-serif;
+            background-color: #e1e1e1;
+            user-select: none;
+        }
+
+        .roblox-logo {
+            font-family: 'Verdana', sans-serif;
+            font-weight: 900;
+            font-size: 48px;
+            color: #cc0000;
+            -webkit-text-stroke: 1.5px black;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.2);
+        }
+
+        canvas {
+            display: block;
+            outline: none;
+        }
+
+        /* Estilização da barra de rolagem */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- Import Map para carregar módulos via CDN -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom": "https://esm.sh/react-dom@18.2.0",
+        "three": "https://esm.sh/three@0.160.0"
+      }
+    }
+    </script>
+
+    <script type="module">
+        import React, { useState, useEffect, useRef } from 'react';
+        import ReactDOM from 'react-dom';
+        import * as THREE from 'three';
+
+        // --- CONSTANTES E CONFIGURAÇÕES ---
+        const AppScreen = {
+            LOGIN: 'LOGIN',
+            HOME: 'HOME',
+            GAME: 'GAME',
+            AVATAR: 'AVATAR',
+            SHOP: 'SHOP'
+        };
+
+        const AVATAR_COLORS = ['#ffff00', '#ff0000', '#00ff00', '#0000ff', '#ff00ff', '#00ffff'];
+
+        const DEFAULT_GAMES = [
+            {
+                id: 'xqa-metropolis',
+                name: 'XQA Metropolis',
+                description: 'Uma cidade 3D massiva com arranha-céus.',
+                author: 'XQA_Dev_Team',
+                thumbnail: 'https://picsum.photos/seed/city/400/300',
+                blocks: [{x: 0, y: 1, z: 0, color: '#444444'}, {x: 2, y: 1, z: 0, color: '#444444'}]
+            },
+            {
+                id: 'crossroads-reborn',
+                name: 'Crossroads: Legacy',
+                description: 'O icônico campo de batalha das 4 torres.',
+                author: 'XQA_Admin',
+                thumbnail: 'https://picsum.photos/seed/crossroads/400/300',
+                blocks: [{x: -10, y: 1, z: -10, color: '#ff0000'}, {x: 10, y: 1, z: 10, color: '#00ff00'}]
+            }
+        ];
+
+        // --- COMPONENTE DE LOGIN ---
+        const Login = ({ onLogin }) => {
+            const [username, setUsername] = useState('');
+            const [selectedColor, setSelectedColor] = useState(AVATAR_COLORS[0]);
+
+            return React.createElement('div', { className: 'flex flex-col items-center justify-center min-h-screen p-4 bg-[#e1e1e1]' },
+                React.createElement('div', { className: 'roblox-logo mb-10 text-center !text-7xl tracking-tighter' }, 'XQA R.B.L.X'),
+                React.createElement('div', { className: 'w-full max-w-[440px] bg-white border-2 border-[#555] shadow-[12px_12px_0px_rgba(0,0,0,0.25)]' },
+                    React.createElement('div', { className: 'bg-[#095fb5] p-5 text-white font-black text-xl border-b-2 border-[#003e7e] flex justify-between items-center italic' },
+                        React.createElement('span', null, 'ENTRAR NA CONTA'),
+                        React.createElement('i', { className: 'fa-solid fa-lock text-white/40' })
+                    ),
+                    React.createElement('form', { 
+                        className: 'p-8 flex flex-col gap-6',
+                        onSubmit: (e) => { e.preventDefault(); onLogin(username, selectedColor); }
+                    },
+                        React.createElement('div', { className: 'space-y-2' },
+                            React.createElement('label', { className: 'text-[11px] font-black text-[#444] uppercase tracking-widest' }, 'Usuário'),
+                            React.createElement('input', { 
+                                required: true,
+                                type: 'text',
+                                value: username,
+                                onChange: (e) => setUsername(e.target.value),
+                                className: 'w-full border-2 border-[#ddd] p-3 rounded-sm text-sm font-bold outline-none',
+                                placeholder: 'Nome de usuário'
+                            })
+                        ),
+                        React.createElement('div', { className: 'space-y-3' },
+                            React.createElement('label', { className: 'text-[11px] font-black text-[#444] uppercase tracking-widest text-center block' }, 'Cor da Pele'),
+                            React.createElement('div', { className: 'flex gap-2 justify-center' },
+                                AVATAR_COLORS.map(color => React.createElement('button', {
+                                    key: color,
+                                    type: 'button',
+                                    onClick: () => setSelectedColor(color),
+                                    className: `w-12 h-12 rounded-sm border-2 transition-all ${selectedColor === color ? 'border-black scale-110 shadow-md ring-2 ring-white' : 'border-transparent opacity-70'}`,
+                                    style: { backgroundColor: color }
+                                }))
+                            )
+                        ),
+                        React.createElement('button', { 
+                            type: 'submit',
+                            className: 'mt-4 bg-[#3ba83b] hover:bg-[#46b846] text-white font-black py-5 px-6 rounded-sm border-b-4 border-[#2a7d2a] shadow-lg text-2xl uppercase italic tracking-tighter'
+                        }, 'JOGAR AGORA')
+                    )
+                )
+            );
+        };
+
+        // --- COMPONENTE HOME ---
+        const Home = ({ user, games, onLogout, onLaunchGame }) => {
+            return React.createElement('div', { className: 'flex flex-col h-full bg-[#f4f4f4]' },
+                React.createElement('div', { className: 'bg-[#095fb5] border-b-[5px] border-white px-8 py-4 flex items-center justify-between text-white shadow-2xl' },
+                    React.createElement('div', { className: 'roblox-logo !text-4xl text-white tracking-tighter italic' }, 'XQA'),
+                    React.createElement('div', { className: 'flex items-center gap-8' },
+                        React.createElement('div', { className: 'flex items-center gap-3 bg-black/20 px-6 py-2 rounded-full border border-white/10' },
+                            React.createElement('i', { className: 'fa-solid fa-coins text-yellow-400 text-lg' }),
+                            React.createElement('span', { className: 'font-black text-lg' }, `P$ ${user.plusRoD1}`)
+                        ),
+                        React.createElement('button', { onClick: onLogout, className: 'text-red-300 font-black uppercase text-[11px]' }, 'Sair')
+                    )
+                ),
+                React.createElement('div', { className: 'flex-1 overflow-y-auto p-8' },
+                    React.createElement('div', { className: 'max-w-7xl mx-auto' },
+                        React.createElement('div', { className: 'bg-white p-10 mb-12 flex flex-col lg:flex-row items-center gap-12 rounded-xl shadow-xl border-b-8 border-gray-200' },
+                            React.createElement('div', { className: 'w-40 h-40 rounded-full border-4 border-[#eee] flex items-center justify-center text-5xl font-black text-white shadow-inner', style: { backgroundColor: user.avatarColor } }, user.username[0].toUpperCase()),
+                            React.createElement('div', { className: 'flex-1 text-center lg:text-left' },
+                                React.createElement('h1', { className: 'text-6xl font-black text-[#111] mb-2 tracking-tighter uppercase italic' }, 'XQA R.B.L.X'),
+                                React.createElement('p', { className: 'text-gray-400 font-bold mb-8 uppercase tracking-widest text-sm' }, `Logado como: ${user.username}`)
+                            )
+                        ),
+                        React.createElement('h2', { className: 'text-3xl font-black text-[#222] mb-8 italic uppercase tracking-tighter' }, 'Explorar Universos'),
+                        React.createElement('div', { className: 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-10' },
+                            games.map(game => React.createElement('div', { 
+                                key: game.id, 
+                                onClick: () => onLaunchGame(game),
+                                className: 'bg-white hover:border-[#095fb5] border-4 border-transparent cursor-pointer group transition-all shadow-lg rounded-xl overflow-hidden'
+                            },
+                                React.createElement('div', { className: 'h-60 bg-gray-200 overflow-hidden' },
+                                    React.createElement('img', { src: game.thumbnail, className: 'w-full h-full object-cover' })
+                                ),
+                                React.createElement('div', { className: 'p-8' },
+                                    React.createElement('div', { className: 'font-black text-2xl text-[#111] uppercase italic truncate mb-6' }, game.name),
+                                    React.createElement('button', { className: 'w-full bg-[#095fb5] text-white font-black py-5 text-xl border-b-8 border-[#003366] uppercase italic' }, 'JOGAR')
+                                )
+                            ))
+                        )
+                    )
+                )
+            );
+        };
+
+        // --- COMPONENTE DO MUNDO 3D ---
+        const GameWorld = ({ user, game, onExit }) => {
+            const containerRef = useRef(null);
+            const [isPlaying, setIsPlaying] = useState(false);
+
+            useEffect(() => {
+                if (!containerRef.current || !isPlaying) return;
+
+                const scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x87ceeb);
+
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.set(0, 15, 25);
+                camera.lookAt(0, 0, 0);
+
+                const renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                containerRef.current.appendChild(renderer.domElement);
+
+                scene.add(new THREE.AmbientLight(0xffffff, 1));
+                const sun = new THREE.DirectionalLight(0xffffff, 1);
+                sun.position.set(10, 20, 10);
+                scene.add(sun);
+
+                const floor = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshStandardMaterial({ color: 0x2a7d2a }));
+                floor.rotation.x = -Math.PI / 2;
+                scene.add(floor);
+
+                game.blocks.forEach(d => {
+                    const b = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ color: d.color }));
+                    b.position.set(d.x, d.y, d.z);
+                    scene.add(b);
+                });
+
+                const player = new THREE.Group();
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.5, 0.7), new THREE.MeshStandardMaterial({ color: 0x0055ff }));
+                torso.position.y = 0.75; player.add(torso);
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), new THREE.MeshStandardMaterial({ color: user.avatarColor }));
+                head.position.y = 1.95; player.add(head);
+                player.position.set(0, 1, 0);
+                scene.add(player);
+
+                const animate = () => {
+                    const frameId = requestAnimationFrame(animate);
+                    player.rotation.y += 0.01;
+                    renderer.render(scene, camera);
+                };
+                animate();
+
+                return () => {
+                    renderer.dispose();
+                    if (containerRef.current && containerRef.current.contains(renderer.domElement)) {
+                        containerRef.current.removeChild(renderer.domElement);
+                    }
+                };
+            }, [isPlaying]);
+
+            return React.createElement('div', { ref: containerRef, className: 'relative w-full h-full bg-black' },
+                !isPlaying && React.createElement('div', { className: 'absolute inset-0 z-[100] flex flex-col items-center justify-center bg-black/90' },
+                    React.createElement('div', { className: 'roblox-logo text-white mb-10' }, 'XQA R.B.L.X'),
+                    React.createElement('button', { 
+                        onClick: () => setIsPlaying(true),
+                        className: 'bg-[#095fb5] text-white px-16 py-8 font-black text-3xl rounded-xl border-b-[10px] border-[#003366]'
+                    }, 'ENTRAR NO SERVIDOR')
+                ),
+                isPlaying && React.createElement('div', { className: 'absolute top-4 left-4 z-[101]' },
+                    React.createElement('button', { 
+                        onClick: onExit,
+                        className: 'bg-red-600 text-white px-6 py-2 font-black rounded-sm'
+                    }, 'SAIR')
+                )
+            );
+        };
+
+        // --- COMPONENTE PRINCIPAL (APP) ---
+        const App = () => {
+            const [screen, setScreen] = useState(AppScreen.LOGIN);
+            const [user, setUser] = useState(null);
+            const [activeGame, setActiveGame] = useState(null);
+
+            const handleLogin = (username, avatarColor) => {
+                setUser({ username, avatarColor, plusRoD1: 100, equippedIds: [], ownedIds: [] });
+                setScreen(AppScreen.HOME);
+            };
+
+            return React.createElement('div', { className: 'h-screen w-screen overflow-hidden flex flex-col bg-[#e1e1e1]' },
+                screen === AppScreen.LOGIN && React.createElement(Login, { onLogin: handleLogin }),
+                screen === AppScreen.HOME && user && React.createElement(Home, { 
+                    user, 
+                    games: DEFAULT_GAMES,
+                    onLogout: () => { setUser(null); setScreen(AppScreen.LOGIN); },
+                    onLaunchGame: (g) => { setActiveGame(g); setScreen(AppScreen.GAME); }
+                }),
+                screen === AppScreen.GAME && user && activeGame && React.createElement(GameWorld, { 
+                    user, 
+                    game: activeGame, 
+                    onExit: () => setScreen(AppScreen.HOME) 
+                })
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+</body>
+</html>
